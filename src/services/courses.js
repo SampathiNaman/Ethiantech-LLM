@@ -26,8 +26,7 @@ export const getCourseById = (id) =>
 
 export const getCourseCurriculum = (id) => curriculumById[Number(id)] || null;
 
-export const getCoursesByInstructor = (tutorId) =>
-  enrichedCourses.filter((course) => course.tutorIds.includes(tutorId));
+// NOTE: instructor "my courses" now comes from backend `GET /tutor-course` (src/services/tutorCourse.js).
 
 export const getRelatedCourses = (course, limit = 4) =>
   enrichedCourses

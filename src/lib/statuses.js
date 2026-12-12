@@ -33,10 +33,7 @@ export const TASK_ACTION_LABEL = Object.freeze({
   [TASK_STATUS.COMPLETED]: "Revisit",
 });
 
-export const COURSE_PUBLISH_STATUS = Object.freeze({
-  LIVE: "Live",
-  DRAFT: "Draft",
-});
+// Course publishing status comes from backend `Course.status` = PUBLISHED | ARCHIVED.
 
 export const USER_ACCOUNT_STATUS = Object.freeze({
   ACTIVE: "Active",
