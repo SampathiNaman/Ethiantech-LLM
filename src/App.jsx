@@ -13,7 +13,9 @@ import "src/App.css";
 
 // Learning player + all authenticated app pages stay lazy (route-level code splitting).
 const TutorProfilePage = lazy(() => import("src/pages/tutor/TutorProfilePage"));
-const AddCoursePage = lazy(() => import("src/pages/tutor/AddCoursePage"));
+const CreateCoursePage = lazy(() => import("src/pages/tutor/CreateCoursePage"));
+const CourseDetailPage = lazy(() => import("src/pages/tutor/CourseDetailPage"));
+const EditCoursePage = lazy(() => import("src/pages/tutor/EditCoursePage"));
 const TutorDashboardPage = lazy(() => import("src/pages/tutor/TutorDashboardPage"));
 const TutorCoursesPage = lazy(() => import("src/pages/tutor/TutorCoursesPage"));
 const StudentsEnrolledPage = lazy(() => import("src/pages/tutor/StudentsEnrolledPage"));
@@ -68,8 +70,11 @@ function App() {
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<TutorDashboardPage />} />
             <Route path="profile" element={<TutorProfilePage />} />
-            <Route path="add-course" element={<AddCoursePage />} />
+            <Route path="add-course" element={<CreateCoursePage />} />
+            {/* <Route path="create-course" element={<CreateCoursePage />} /> */}
             <Route path="courses" element={<TutorCoursesPage />} />
+            <Route path="courses/:courseId" element={<CourseDetailPage />} />
+            <Route path="courses/:courseId/edit" element={<EditCoursePage />} />
             <Route path="students" element={<StudentsEnrolledPage />} />
           </Route>
         </Route>

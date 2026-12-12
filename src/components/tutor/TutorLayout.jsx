@@ -13,6 +13,7 @@ import {
   Lock,
 } from "lucide-react";
 import { clearMockAuth } from "src/utils/authMock";
+import { fetchMyTutorProfile } from "src/services/tutorProfile";
 import TutorBanner from "./TutorBanner";
 import TutorNavbar from "src/components/tutor/TutorNavbar";
 import Footer from "src/components/Footer";
@@ -34,6 +35,29 @@ export default function TutorLayout() {
 
   const [profileComplete, setProfileComplete] = useState(false);
   const [approved, setApproved] = useState(false);
+  const [statusLoaded, setStatusLoaded] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const profile = await fetchMyTutorProfile();
+        if (!active) return;
+        setProfileComplete(!!profile);
+        setApproved(profile?.approved === true);
+      } catch {
+        if (!active) return;
+        setProfileComplete(false);
+        setApproved(false);
+      } finally {
+        if (active) setStatusLoaded(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   function handleLogout() {
     clearMockAuth();
     navigate("/", { replace: true });
@@ -91,7 +115,7 @@ export default function TutorLayout() {
         Skip to main content
       </a>
 
-      {/* Mobile drawer backdrop — sits below the drawer (z-40) and below the
+      {/* Mobile drawer backdrop ??" sits below the drawer (z-40) and below the
           navbar's X. Clicking it closes the drawer. */}
       {sidebarOpen && (
         <button
@@ -103,7 +127,7 @@ export default function TutorLayout() {
         />
       )}
 
-      {/* Full-width header — lifted out of the sidebar+main row so it spans the
+      {/* Full-width header ??" lifted out of the sidebar+main row so it spans the
           whole viewport on desktop, leaving the row below to match sidebar/main. */}
       <TutorNavbar
         sidebarOpen={sidebarOpen}
@@ -113,7 +137,7 @@ export default function TutorLayout() {
 
       {/* Middle block: workspace row (flex-1) between the sticky navbar above
           and the footer below. The whole window scrolls as a single scroll
-          context — neither the sidebar nor main gets its own scrollbar.
+          context ??" neither the sidebar nor main gets its own scrollbar.
 
           Desktop: the <aside> is a normal flex column (`lg:static`) whose white
           background stretches to the full row height; the inner <nav> is the
@@ -146,7 +170,7 @@ export default function TutorLayout() {
           </div>
 
           <nav className="relative lg:sticky lg:top-[74px] mt-2 flex flex-col gap-1 px-3 py-5 lg:mt-2">
-            {/* Desktop-only collapse control — anchored to the sticky nav (the
+            {/* Desktop-only collapse control ??" anchored to the sticky nav (the
                 visible content) so it stays centered and on-screen, and straddles
                 the sidebar/main border via -right-3 (nav's px-3 padding). */}
             <button
@@ -212,7 +236,7 @@ export default function TutorLayout() {
             })}
           </nav>
 
-          {/* Mobile-only action panel — mirrors the desktop navbar's profile
+          {/* Mobile-only action panel ??" mirrors the desktop navbar's profile
               dropdown menu (My Profile + Logout) so the drawer matches the
               header's dropdown instead of a one-off block. */}
           <div className="mt-auto border-t border-gray-300 px-3 py-4 lg:hidden">
@@ -242,18 +266,16 @@ export default function TutorLayout() {
           id="main"
           className="flex-1 bg-surface p-6 lg:p-8"
         >
-          {/* Sandbox banner — shown for any unapproved status so tutors know their
-              publishing is restricted and how to unlock it. */}
-          {!approved && (
+          {statusLoaded && !approved && (
             <TutorBanner profileComplete={profileComplete} approved={approved} />
           )}
           <Suspense fallback={<RouteLoader />}>
-            <Outlet context={{ approved, profileComplete, setApproved, setProfileComplete }} />
+            <Outlet context={{ approved, profileComplete, setApproved, setProfileComplete, statusLoaded }} />
           </Suspense>
         </main>
       </div>
 
-      {/* Full-width footer at the page bottom — placed outside the viewport-locked
+      {/* Full-width footer at the page bottom ??" placed outside the viewport-locked
           row so it can never pin over `main` and never steals its height. */}
       <Footer />
     </div>
