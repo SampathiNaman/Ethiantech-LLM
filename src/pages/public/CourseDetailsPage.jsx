@@ -599,8 +599,6 @@ function VideoPreviewModal({ preview, onClose }) {
               </button>
             </Dialog.Close>
             {media ? (
-              // Captions are provided when the media descriptor includes them.
-              // eslint-disable-next-line jsx-a11y/media-has-caption
               <video
                 controls
                 autoPlay

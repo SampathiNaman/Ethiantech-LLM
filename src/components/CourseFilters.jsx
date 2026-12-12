@@ -1,4 +1,3 @@
-/* eslint-disable react-refresh/only-export-components */
 import { useState } from "react";
 import { AnimatePresence, m as Motion, useReducedMotion } from "motion/react";
 import {

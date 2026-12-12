@@ -1,5 +1,4 @@
-﻿/* eslint-disable react-hooks/static-components -- Icon resolved from IconMap per render via getIcon() is the project convention */
-import { getIcon } from "src/components/ui/IconMap";
+﻿import { getIcon } from "src/components/ui/IconMap";
 
 
 export default function DashboardStatCard({ label, value, change, up, accent, iconName, icon: IconProp }) {

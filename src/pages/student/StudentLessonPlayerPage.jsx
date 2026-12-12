@@ -637,8 +637,6 @@ function LessonPlayerVideo({
   return (
     <div>
       <div className="overflow-hidden rounded-xl bg-ink shadow-sm">
-        {/* eslint-disable-next-line jsx-a11y/media-has-caption -- captions render only
-            when a real caption source exists; a <track> is never faked when absent. */}
         <video
           ref={videoRef}
           controls
