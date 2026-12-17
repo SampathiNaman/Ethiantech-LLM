@@ -67,30 +67,31 @@ function createSection() {
 function buildInitialForm(course) {
   if (!course) return { ...EMPTY_FORM };
   return {
-    title: course.title,
-    headings: course.headings,
-    description: course.description,
-    price: String(course.price),
-    category: course.category,
-    level: course.level,
+    title: course.title ?? "",
+    headings: course.headings ?? "",
+    description: course.description ?? "",
+    price: course.price != null ? String(course.price) : "",
+    category: course.category ?? "",
+    level: course.level ?? "BEGINNER",
     tag: course.tag ?? "",
   };
 }
 
 function buildInitialCurriculum(course) {
-  if (!course || course.curriculum.length === 0) return [createSection()];
-  return course.curriculum.map((section) => ({
-    id: section.id,
-    title: section.title,
-    lessons: section.lessons.map((lesson) => ({
-      id: lesson.id,
-      title: lesson.title,
-      type: lesson.type,
-      preview: lesson.preview,
+  const sections = course?.curriculum ?? [];
+  if (sections.length === 0) return [createSection()];
+  return sections.map((section) => ({
+    id: section.id ?? crypto.randomUUID(),
+    title: section.title ?? "",
+    lessons: (section.lessons ?? []).map((lesson) => ({
+      id: lesson.id ?? crypto.randomUUID(),
+      title: lesson.title ?? "",
+      type: lesson.type ?? LESSON_TYPE.VIDEO,
+      preview: Boolean(lesson.preview),
       duration: lesson.duration ?? "",
-      videoFile: null,
-      video: lesson.video,
       thumbnailTime: "",
+      videoFile: null,
+      video: lesson.video ?? null,
     })),
   }));
 }
@@ -165,7 +166,7 @@ function buildSubmitPayload({ form, curriculum }) {
       if (lesson.videoFile) {
         videos.push({
           lessonId: lesson.id,
-          title: lesson.title.trim(),
+          name: lesson.videoFile.name,
           file: lesson.videoFile,
           thumbnailTime,
         });
@@ -347,7 +348,7 @@ export default function CourseForm({ mode = MODE.CREATE, initialCourse = null, s
               <div>
               <label className={LABEL_BASE} htmlFor="course-price">Price (USD)</label>
               <input id="course-price" type="number" min="0" step="1" inputMode="numeric" name="price" value={form.price} onChange={handleChange} placeholder="0" className={`${INPUT_BASE} ${errors.price ? "border-error" : ""}`} />
-              {errors.price ? <p className={ERROR_TEXT}>{errors.price}</p> : <p className="mt-1.5 text-xs text-ink-muted">Whole numbers only. Set to 0 for a free course.</p>}
+              {errors.price ? <p className={ERROR_TEXT}>{errors.price}</p> : <p className="mt-1.5 text-xs text-ink-muted">Set to 0 for a free course.</p>}
             </div>
             <div>
               <label className={LABEL_BASE} htmlFor="course-tag">Tag <span className="font-normal text-ink-muted">(optional)</span></label>
@@ -356,16 +357,22 @@ export default function CourseForm({ mode = MODE.CREATE, initialCourse = null, s
           </div>
 
           <div>
-            <label className={LABEL_BASE} htmlFor="course-thumbnail">Course thumbnail {mode === MODE.CREATE ? "" : <span className="font-normal text-ink-muted">(leave empty to keep current)</span>}</label>
+            <label className={LABEL_BASE} htmlFor="course-thumbnail">
+              Course thumbnail {mode === MODE.EDIT && <span className="font-normal text-ink-muted">(leave empty to keep current)</span>}
+            </label>
             <input ref={thumbInputRef} id="course-thumbnail" type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => { setThumbnail(e.target.files?.[0] ?? null); if (submitted) setErrors((prev) => ({ ...prev, thumbnail: "" })); }} />
             <div className="flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => thumbInputRef.current?.click()} className="btn-outline inline-flex items-center gap-2 px-3 py-2 text-sm-fluid">
-                <Upload size={14} aria-hidden="true" /> {thumbnailFile ? "Replace thumbnail" : "Upload thumbnail"}
+                <Upload size={14} aria-hidden="true" /> {thumbnailFile || (mode === MODE.EDIT && initialCourse?.thumbnailUrl) ? "Replace thumbnail" : "Upload thumbnail"}
               </button>
-              {thumbnailFile ? <span className="text-sm-fluid text-ink-muted truncate">{thumbnailFile.name}</span> : initialCourse?.thumbnailUrl ? <span className="text-sm-fluid text-ink-muted">Current thumbnail will be kept.</span> : null}
+              {thumbnailFile ? <span className="text-sm-fluid text-ink-muted truncate">{thumbnailFile.name}</span> : null}
             </div>
-            {(thumbnailPreview || initialCourse?.thumbnailUrl) && (
-              <img src={thumbnailPreview || initialCourse?.thumbnailUrl} alt="Course thumbnail preview" className="mt-3 h-36 w-full max-w-sm rounded-xl border border-border object-cover" />
+            {(thumbnailPreview || (mode === MODE.EDIT && initialCourse?.thumbnailUrl)) && (
+              <img
+                src={thumbnailPreview || `${import.meta.env.VITE_API_URL}${initialCourse.thumbnailUrl}`}
+                alt="Course thumbnail preview"
+                className="mt-3 h-36 w-full max-w-sm rounded-xl border border-border object-cover"
+              />
             )}
             {errors.thumbnail && <p className={ERROR_TEXT}>{errors.thumbnail}</p>}
           </div>
@@ -448,7 +455,7 @@ export default function CourseForm({ mode = MODE.CREATE, initialCourse = null, s
                                 ) : lesson.video ? (
                                   <span className="inline-flex min-w-0 max-w-full items-center gap-2 rounded-lg border border-border bg-surface-soft px-3 py-2 text-sm-fluid text-ink">
                                     <Video size={15} className="shrink-0 text-brand" aria-hidden="true" />
-                                    <span className="truncate">{lesson.video.title || "Attached video"}</span>
+                                    <span className="truncate">{lesson.video.name || "Attached video"}</span>
                                   </span>
                                 ) : null}
                                 {!lesson.video && !lesson.videoFile && (
@@ -483,7 +490,6 @@ export default function CourseForm({ mode = MODE.CREATE, initialCourse = null, s
         <Motion.button type="submit" whileTap={{ scale: 0.98 }} disabled={submitting} className="btn-brand inline-flex min-w-[180px] items-center justify-center gap-2 px-5 py-3 text-sm-fluid disabled:cursor-default disabled:opacity-60">
           {submitting ? (mode === MODE.EDIT ? "Saving..." : "Creating...") : (mode === MODE.EDIT ? "Save changes" : "Create course")}
         </Motion.button>
-        <p className="text-sm-fluid text-ink-muted">{mode === MODE.EDIT ? "Changes apply to course details and curriculum." : "Course is created first, then lesson videos upload to Bunny."}</p>
       </div>
     </form>
   );

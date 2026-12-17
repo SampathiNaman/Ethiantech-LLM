@@ -5,6 +5,15 @@ function abortError() {
   return new DOMException("Aborted", "AbortError");
 }
 
+function normalizeUploadError(err, signal) {
+  if (signal?.aborted || err?.name === "AbortError") return abortError();
+  if (err instanceof Error) return err;
+  const status = err?.originalResponse?.getStatus?.();
+  const normalized = new Error(err?.message || (status ? `Upload failed (${status})` : "Upload failed"));
+  if (status) normalized.status = status;
+  return normalized;
+}
+
 export function clearTusResumeEntry(fingerprint) {
   if (!fingerprint || typeof localStorage === "undefined") return;
   const marker = `tus-br-${fingerprint.name}-${fingerprint.type}-${fingerprint.size}-${fingerprint.lastModified}`;
@@ -17,7 +26,7 @@ export function clearTusResumeEntry(fingerprint) {
 export async function uploadLessonVideo({
   courseId,
   lessonId,
-  title,
+  name,
   file,
   thumbnailTime,
   bunnyVideoId,
@@ -30,8 +39,9 @@ export async function uploadLessonVideo({
   if (!lessonId) throw new Error("lessonId is required");
   if (!courseId) throw new Error("courseId is required");
 
+  const fingerprint = { name: file.name, size: file.size, lastModified: file.lastModified, type: file.type };
   const payload = {
-    title,
+    name,
     lessonId,
     fileType: file.type,
     ...(thumbnailTime != null ? { thumbnailTime } : {}),
@@ -41,9 +51,9 @@ export async function uploadLessonVideo({
     ? await resignVideoUpload(courseId, bunnyVideoId, payload)
     : await createVideoUpload(courseId, payload);
 
-  if (cred?.outcome === "failed") throw new Error(cred.error || "Previous upload failed. Cancel this upload and start again.");
-
-  if (cred?.alreadyUploaded || cred?.outcome === "uploaded" || cred?.outcome === "processing") {
+  const done = cred?.alreadyUploaded || cred?.outcome === "uploaded" || cred?.outcome === "processing";
+  if (cred?.outcome === "failed" || done) {
+    if (cred?.outcome === "failed") throw new Error(cred.error || "Previous upload failed. Cancel this upload and start again.");
     onCreated?.(cred.video);
     onProgress?.(100);
     return cred.video;
@@ -53,14 +63,14 @@ export async function uploadLessonVideo({
 
   if (signal?.aborted) {
     if (!bunnyVideoId && cred.video?.id) await deleteVideo(courseId, cred.video.id).catch(() => {});
-    clearTusResumeEntry({ name: file.name, size: file.size, lastModified: file.lastModified, type: file.type });
+    clearTusResumeEntry(fingerprint);
     throw abortError();
   }
 
   await new Promise((resolve, reject) => {
     const upload = new tus.Upload(file, {
       endpoint: cred.tusEndpoint,
-      retryDelays: [0, 3000, 5000, 10000, 20000],
+      retryDelays: [0, 3000, 5000],
       headers: cred.headers,
       metadata: cred.metadata,
       removeFingerprintOnSuccess: true,
@@ -73,28 +83,29 @@ export async function uploadLessonVideo({
         if (shouldRetry) onRetry?.({ retryAttempt, status, message: error?.message || "Network issue" });
         return shouldRetry;
       },
-      onError: (err) => reject(signal?.aborted ? abortError() : err),
+      onError: (err) => reject(normalizeUploadError(err, signal)),
       onSuccess: resolve,
     });
 
-    let removeAbort = () => {};
-    if (signal) {
-      const onAbort = () => {
-        reject(abortError());
-        upload.abort(false).catch(() => {});
-        clearTusResumeEntry({ name: file.name, size: file.size, lastModified: file.lastModified, type: file.type });
-      };
-      if (signal.aborted) { onAbort(); return; }
-      signal.addEventListener("abort", onAbort, { once: true });
-      removeAbort = () => signal.removeEventListener("abort", onAbort);
+    const onAbort = () => {
+      reject(abortError());
+      upload.abort(false).catch(() => {});
+      clearTusResumeEntry(fingerprint);
+    };
+
+    if (signal?.aborted) {
+      onAbort();
+      return;
     }
+
+    signal?.addEventListener("abort", onAbort, { once: true });
 
     upload.findPreviousUploads().then((previous) => {
       if (signal?.aborted) { reject(abortError()); return; }
       if (previous.length > 0) upload.resumeFromPreviousUpload(previous[0]);
       upload.start();
-    }).catch((err) => reject(signal?.aborted ? abortError() : err))
-      .finally(removeAbort);
+    }).catch((err) => reject(normalizeUploadError(err, signal)))
+      .finally(() => signal?.removeEventListener("abort", onAbort));
   });
 
   return cred.video;

@@ -1,12 +1,5 @@
-﻿const KEY = "tutor.courseUploadSession.v1";
-
-function key(mode, courseId) {
-  if (mode === "create") return `${KEY}:create`;
-  return `${KEY}:edit:${courseId}`;
-}
-
-export function loadUploadSession(mode, courseId) {
-  const raw = localStorage.getItem(key(mode, courseId));
+﻿export function loadUploadSession(key) {
+  const raw = localStorage.getItem(key);
   if (!raw) return null;
   try {
     return JSON.parse(raw);
@@ -15,12 +8,12 @@ export function loadUploadSession(mode, courseId) {
   }
 }
 
-export function saveUploadSession(session) {
-  localStorage.setItem(key(session.mode, session.courseId), JSON.stringify(session));
+export function saveUploadSession(key, session) {
+  localStorage.setItem(key, JSON.stringify(session));
 }
 
-export function clearUploadSession(mode, courseId) {
-  localStorage.removeItem(key(mode, courseId));
+export function clearUploadSession(key) {
+  localStorage.removeItem(key);
 }
 
 export function fingerprintFile(file) {
