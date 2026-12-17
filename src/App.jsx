@@ -7,7 +7,6 @@ import TutorLayout from "src/components/tutor/TutorLayout";
 import TutorRouteGuard from "src/components/tutor/TutorRouteGuard";
 import AdminLayout from "src/components/admin/AdminLayout";
 import StudentLayout from "src/components/student/StudentLayout";
-import RouteLoader from "src/components/ui/RouteLoader";
 import { Toaster } from "sonner";
 import "src/App.css";
 
@@ -70,8 +69,7 @@ function App() {
             <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<TutorDashboardPage />} />
             <Route path="profile" element={<TutorProfilePage />} />
-            <Route path="add-course" element={<CreateCoursePage />} />
-            {/* <Route path="create-course" element={<CreateCoursePage />} /> */}
+            <Route path="create-course" element={<CreateCoursePage />} />
             <Route path="courses" element={<TutorCoursesPage />} />
             <Route path="courses/:courseId" element={<CourseDetailPage />} />
             <Route path="courses/:courseId/edit" element={<EditCoursePage />} />

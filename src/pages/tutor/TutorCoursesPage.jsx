@@ -97,7 +97,7 @@ export default function TutorCoursesPage() {
             <option value="ARCHIVED">Archived</option>
           </select>
           {approved ? (
-            <Link to="/tutor/add-course" className="btn-brand inline-flex h-10 shrink-0 items-center justify-center gap-2 px-4 text-sm-fluid">
+            <Link to="/tutor/create-course" className="btn-brand inline-flex h-10 shrink-0 items-center justify-center gap-2 px-4 text-sm-fluid">
               <Plus size={16} aria-hidden="true" />
               Create Course
             </Link>
@@ -138,7 +138,7 @@ export default function TutorCoursesPage() {
               : "Try adjusting your search or status filter."}
           </p>
           {approved && items.length === 0 ? (
-            <Link to="/tutor/add-course" className="btn-brand mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm-fluid">
+            <Link to="/tutor/create-course" className="btn-brand mt-6 inline-flex items-center gap-2 px-4 py-2 text-sm-fluid">
               <Plus size={16} aria-hidden="true" />
               Create Course
             </Link>
@@ -159,7 +159,7 @@ export default function TutorCoursesPage() {
                 <Link to={`/tutor/courses/${course.id}`} className="relative block aspect-video overflow-hidden bg-surface-soft">
                   {course.thumbnailUrl ? (
                     <img
-                      src={course.thumbnailUrl}
+                      src={`${import.meta.env.VITE_API_URL}${course.thumbnailUrl}`}
                       alt=""
                       loading="lazy"
                       className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"

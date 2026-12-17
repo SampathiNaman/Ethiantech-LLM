@@ -21,7 +21,7 @@ import RouteLoader from "src/components/ui/RouteLoader";
 
 const navItems = [
   { label: "Dashboard", icon: LayoutDashboard, path: "/tutor/dashboard" },
-  { label: "Add Course", icon: PlusSquare, path: "/tutor/add-course" },
+  { label: "Create Course", icon: PlusSquare, path: "/tutor/create-course" },
   { label: "My Courses", icon: BookOpen, path: "/tutor/courses" },
   { label: "Learners Enrolled", icon: Users, path: "/tutor/students" },
 ];
@@ -185,7 +185,7 @@ export default function TutorLayout() {
 
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isAddCourse = item.path === "/tutor/add-course";
+              const isAddCourse = item.path === "/tutor/create-course";
               const disabled = isAddCourse && !approved;
               if (disabled) {
                 return (
