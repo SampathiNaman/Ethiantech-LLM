@@ -148,7 +148,7 @@ export default function GradeDetailDrawer({ open, onOpenChange, courseId }) {
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-sm-fluid text-ink-muted">
                 {detail
-                  ? `${detail.type === "university" ? "University credential" : "Standalone course"} · overall result and breakdown`
+                  ? `${detail.type === "university" ? "University credential" : "Standalone course"} - overall result and breakdown`
                   : "Overall result and per-assessment breakdown"}
               </Dialog.Description>
             </div>

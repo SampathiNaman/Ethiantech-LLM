@@ -172,7 +172,7 @@ function ReviewsSection({ course, reviews }) {
           <Stars rating={course.rating} size={20} />
           <span className="text-body-lg font-bold text-ink">{course.rating}</span>
           <span className="text-sm-fluid text-ink-muted">
-            · {course.reviews.toLocaleString()} ratings
+            - {course.reviews.toLocaleString()} ratings
           </span>
         </div>
       </div>
@@ -545,7 +545,7 @@ function MobilePurchaseBar({ course }) {
           <span className="flex min-w-0 items-center gap-1.5 text-sm-fluid text-ink-muted">
             <Stars rating={course.rating} size={12} />
             <span className="truncate">
-              {course.rating} · {course.students.toLocaleString()} learners
+              {course.rating} - {course.students.toLocaleString()} learners
             </span>
           </span>
         </div>

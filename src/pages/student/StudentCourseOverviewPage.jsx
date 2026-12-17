@@ -151,7 +151,7 @@ function CourseHeader({ course, enrollment, resumeAction }) {
                 : enrollment.status === "Not Started"
                   ? "Not started yet"
                   : "In progress"}
-              {totalHours && ` · ${totalHours} total`}
+              {totalHours && ` - ${totalHours} total`}
             </p>
           </div>
         </div>

@@ -81,7 +81,7 @@ export default function CourseSyllabus({
                   <span className="flex shrink-0 items-center gap-2 text-sm-fluid font-normal text-ink-muted">
                     <span>
                       {section.completedCount}/{section.lessons.length} done
-                      {!sectionDone && ` · ${section.duration ?? ""}`}
+                      {!sectionDone && ` - ${section.duration ?? ""}`}
                     </span>
                     <ChevronDown
                       size={16}

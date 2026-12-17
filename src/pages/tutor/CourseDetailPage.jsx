@@ -17,7 +17,7 @@ function VideoStatus({ status, progress }) {
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${isReady ? "bg-success-soft text-success" : "bg-surface-soft text-ink-muted"}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${isReady ? "bg-success" : "bg-ink-muted/50"}`} aria-hidden="true" />
       {status ?? "PENDING"}
-      {!isReady && progress != null ? ` · ${Math.round(progress)}%` : ""}
+      {!isReady && progress != null ? ` - ${Math.round(progress)}%` : ""}
     </span>
   );
 }
@@ -82,7 +82,7 @@ export default function CourseDetailPage() {
         <div className="grid gap-0 md:grid-cols-[280px_minmax(0,1fr)]">
           <div className="bg-surface-soft">
             {course.thumbnailUrl ? (
-              <img src={course.thumbnailUrl} alt="" className="h-full min-h-52 w-full object-cover" />
+              <img src={`${import.meta.env.VITE_API_URL}${course.thumbnailUrl}`} alt="" className="h-full min-h-52 w-full object-cover" />
             ) : (
               <div className="flex h-full min-h-52 items-center justify-center text-ink-muted/40">
                 <Video size={48} aria-hidden="true" />
@@ -113,7 +113,7 @@ export default function CourseDetailPage() {
                 onClick={() => setConfirmDelete(true)}
                 className="inline-flex items-center gap-2 rounded-lg border border-error/30 bg-white px-4 py-2 text-sm-fluid font-medium text-error transition hover:bg-error-soft disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <Trash2 size={16} aria-hidden="true" /> Delete
+                <Trash2 size={16} aria-hidden="true" /> Remove course
               </button>
             </div>
           </div>
@@ -143,12 +143,12 @@ export default function CourseDetailPage() {
                             {les.title}
                           </p>
                           <p className="mt-1 text-xs text-ink-muted">
-                            {les.type}{les.preview ? " · Preview" : ""}{les.duration ? ` · ${les.duration}` : ""}
+                            {les.type}{les.preview ? " - Preview" : ""}{les.duration ? ` - ${les.duration}` : ""}
                           </p>
                         </div>
                         {les.video ? (
                           <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-                            <VideoStatus status={les.video.status} progress={les.video.encodeProgress} />
+                            <VideoStatus status={les.video.status} />
                           </div>
                         ) : (
                           <span className="text-xs text-ink-muted">No video attached</span>

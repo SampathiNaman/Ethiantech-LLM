@@ -136,7 +136,7 @@ function QuizIntroScreen({
       month: "short",
       day: "numeric",
     });
-    return `${passed ? "Passed" : "Failed"} — ${a.score}% (${a.correctCount}/${a.totalCount}) · ${when}`;
+    return `${passed ? "Passed" : "Failed"} — ${a.score}% (${a.correctCount}/${a.totalCount}) - ${when}`;
   }
 
   return (
@@ -201,7 +201,7 @@ function QuizIntroScreen({
             <p className="mt-1 text-sm-fluid text-ink-muted">
               {attemptCount === 1
                 ? "1 attempt"
-                : `${attemptCount} attempts`} · best {bestScore}%
+                : `${attemptCount} attempts`} - best {bestScore}%
             </p>
           </div>
         ) : attemptCount > 0 ? (
@@ -696,7 +696,7 @@ function QuizResultsScreen({
           {passed ? " — Passed" : " — Needs retry"}
         </h2>
         <p className="mt-2 text-sm-fluid text-ink-muted">
-          {attempt.correctCount} out of {attempt.totalCount} correct · Need{" "}
+          {attempt.correctCount} out of {attempt.totalCount} correct - Need{" "}
           {spec.passingScore}% to pass
         </p>
         <p className="mt-1 text-sm-fluid text-ink-muted">
@@ -705,7 +705,7 @@ function QuizResultsScreen({
             ? " (unlimited attempts)"
             : ` of ${maxAttempts}`}
           {bestScore !== null && bestScore !== attempt.score && (
-            <span> · Best score: {bestScore}%</span>
+            <span> - Best score: {bestScore}%</span>
           )}
         </p>
       </section>

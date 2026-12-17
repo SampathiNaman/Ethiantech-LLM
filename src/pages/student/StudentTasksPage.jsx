@@ -193,7 +193,7 @@ function CardMeta({ task, now }) {
         <span>No due date</span>
       )}
       {task.estimatedEffort && (
-        <span className="text-ink-muted/80">· {task.estimatedEffort}</span>
+        <span className="text-ink-muted/80">- {task.estimatedEffort}</span>
       )}
     </div>
   );

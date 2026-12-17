@@ -114,7 +114,7 @@ function AttachmentList({ attachments, onRemove }) {
             ) : null}
             <p className="truncate text-sm-fluid font-medium text-ink">{att.name}</p>
             <p className="text-sm-fluid text-ink-muted">
-              {formatFileSize(att.size)} · {att.type || "Unknown type"}
+              {formatFileSize(att.size)} - {att.type || "Unknown type"}
             </p>
           </div>
 
@@ -416,7 +416,7 @@ function SubmissionResults({ attempt, typeLabel = "Assignment", onReset }) {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm-fluid font-medium text-ink">{att.name}</p>
                     <p className="text-sm-fluid text-ink-muted">
-                      {att.type || "File"} · {Math.round(att.size / 1024)} KB
+                      {att.type || "File"} - {Math.round(att.size / 1024)} KB
                     </p>
                   </div>
                 </div>
@@ -434,7 +434,7 @@ function SubmissionResults({ attempt, typeLabel = "Assignment", onReset }) {
         <div className="flex items-center gap-2 text-sm-fluid text-ink-muted">
           <Calendar size={14} aria-hidden="true" />
           <span>
-            Submitted {submittedAt} · No grading yet
+            Submitted {submittedAt} - No grading yet
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

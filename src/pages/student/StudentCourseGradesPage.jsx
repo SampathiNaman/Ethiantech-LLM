@@ -159,7 +159,7 @@ function QuizScoresSection({ quizzes }) {
                   <p className="mt-0.5 text-xs text-ink-muted">
                     Passing score: {quiz.passingScore}%
                     {attemptsRemaining != null && (
-                      <> · {attemptsRemaining} attempt{attemptsRemaining === 1 ? "" : "s"} remaining</>
+                      <> - {attemptsRemaining} attempt{attemptsRemaining === 1 ? "" : "s"} remaining</>
                     )}
                   </p>
                 </div>

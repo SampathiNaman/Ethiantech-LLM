@@ -115,7 +115,7 @@ function GradeCardMeta({ grade, gpaPoints }) {
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm-fluid text-ink-muted">
       {meta.map((item, i) => (
         <span key={item} className="inline-flex items-center gap-1">
-          {i > 0 && <span className="text-ink-muted/60"> · </span>}
+          {i > 0 && <span className="text-ink-muted/60"> - </span>}
           {item}
         </span>
       ))}

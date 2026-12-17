@@ -174,7 +174,7 @@ function PaceSection({ pace, avgWeeklyHours }) {
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm-fluid font-medium text-ink">{p.courseTitle}</p>
                 <p className="mt-0.5 text-sm-fluid text-ink-muted">
-                  {p.remainingHours}h remaining · est. finish {formatCompletionDate(p.estCompletion)}
+                  {p.remainingHours}h remaining - est. finish {formatCompletionDate(p.estCompletion)}
                 </p>
               </div>
               <div className="flex items-center gap-3">
