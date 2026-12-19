@@ -28,10 +28,10 @@ import ProgressRing from "src/components/ui/ProgressRing";
 import CourseSyllabus from "src/components/student/CourseSyllabus";
 import LessonStatusIcon from "src/components/student/LessonStatusIcon";
 import LessonPlayerPlaceholder from "src/components/student/LessonPlayerPlaceholder";
-import LessonProgressBar from "src/components/student/LessonProgressBar";
 import LessonCompleteButton from "src/components/student/LessonCompleteButton";
 import LessonPlayerQuiz from "src/components/student/LessonPlayerQuiz";
 import LessonPlayerExercise from "src/components/student/LessonPlayerExercise";
+import BunnyPlayer from "src/components/BunnyPlayer";
 import {
   UnderlineTabList,
   UnderlineTab,
@@ -48,13 +48,12 @@ import { LESSON_STATUS } from "src/lib/statuses";
 import {
   getCourseById,
 } from "src/services/courses";
+import { DEMO_LESSON_PLAYBACK, getLessonPlayback } from "src/services/lessonPlayback";
 import {
   getEnrolledCourseData,
-  getLessonMediaFor,
   getLessonProgress,
   resolveLesson,
   completeLesson,
-  updateLessonProgress,
   recordLessonAccess,
   getQuizData,
   getCommentsForLesson,
@@ -539,146 +538,94 @@ function LessonCompleteToast({ open, nextTo, nextLabel = "Next lesson" }) {
 
 // ------------------------------------------------------- video player
 
-function LessonPlayerVideo({
-  lesson,
-  media,
-  poster,
-  isCompleted,
-  onComplete,
-  onProgress,
-  videoProgress,
-}) {
-  const videoRef = useRef(null);
-  const [displayPct, setDisplayPct] = useState(videoProgress?.percentage || 0);
-  const [announcePct, setAnnouncePct] = useState(videoProgress?.percentage || 0);
-  const [mediaError, setMediaError] = useState(false);
-  const lastWriteRef = useRef({ time: 0, pct: 0 });
+function playbackErrorMessage(err) {
+  if (err?.status === 409) return "Video is not ready for playback.";
+  if (err?.status === 404) return "Video unavailable.";
+  if (err?.status === 429) return "Too many requests. Please try again.";
+  return err?.message || "Unable to load lesson video.";
+}
 
-  function renderUnavailable() {
+function LessonPlayerVideo({ lesson }) {
+  const [playbackState, setPlaybackState] = useState({
+    status: "loading",
+    playback: null,
+    error: null,
+  });
+  const [retryNonce, setRetryNonce] = useState(0);
+
+  useEffect(() => {
+    const ac = new AbortController();
+
+    getLessonPlayback(DEMO_LESSON_PLAYBACK.courseId, DEMO_LESSON_PLAYBACK.lessonId, {
+      signal: ac.signal,
+    })
+      .then((playback) => {
+        if (ac.signal.aborted) return;
+        setPlaybackState({ status: "ready", playback, error: null });
+      })
+      .catch((err) => {
+        if (ac.signal.aborted || err?.name === "AbortError") return;
+        setPlaybackState({ status: "error", playback: null, error: err });
+      });
+
+    return () => ac.abort();
+  }, [lesson.lessonId, retryNonce]);
+
+  function handleRetry() {
+    setPlaybackState({ status: "loading", playback: null, error: null });
+    setRetryNonce((n) => n + 1);
+  }
+
+  const frameClass = "overflow-hidden rounded-xl bg-ink shadow-sm";
+
+  if (playbackState.status === "loading") {
     return (
-      <div>
-        <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-xl bg-ink">
-          {poster && (
-            <img
-              src={poster}
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              className="absolute inset-0 h-full w-full object-cover opacity-40"
-            />
-          )}
-          <div className="relative flex flex-col items-center gap-3 px-6 text-center text-white">
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/15 backdrop-blur">
-              <PlayCircle size={32} aria-hidden="true" />
-            </span>
-            <p className="text-sm-fluid font-semibold">Video unavailable</p>
-            <p className="max-w-sm text-sm-fluid text-white/70">
-              This lesson's video can't be played right now. Completion unlocks once the
-              video is attached.
-            </p>
-          </div>
-        </div>
-        <div className="mt-4 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm-fluid text-ink-muted">
-            Progress tracking starts once a video is attached.
-          </p>
-          <LessonCompleteButton
-            isCompleted={isCompleted}
-            disabled
-            onComplete={onComplete}
-            lessonTitle={lesson.title}
-          />
+      <div className={frameClass}>
+        <div className="flex aspect-video w-full items-center justify-center bg-black text-sm-fluid text-white/70">
+          Loading video...
         </div>
       </div>
     );
   }
 
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || !media?.videoSrc) return undefined;
-    const onMeta = () => {
-      if (!isCompleted && videoProgress?.currentTime) {
-        try {
-          v.currentTime = videoProgress.currentTime;
-        } catch {
-          /* ignore seek failures on unsupported sources */
-        }
-      }
-    };
-    v.addEventListener("loadedmetadata", onMeta);
-    return () => v.removeEventListener("loadedmetadata", onMeta);
-  }, [media?.videoSrc, isCompleted, videoProgress?.currentTime]);
-
-  function handleTimeUpdate(e) {
-    const v = e.currentTarget;
-    if (!v.duration) return;
-    const pct = (v.currentTime / v.duration) * 100;
-    setDisplayPct(pct);
-
-    const now = Date.now();
-    const last = lastWriteRef.current;
-    if (now - last.time >= 5000 || Math.abs(pct - last.pct) >= 10) {
-      lastWriteRef.current = { time: now, pct };
-      setAnnouncePct(Math.round(pct));
-      onProgress?.({ currentTime: v.currentTime, percentage: Math.round(pct) });
-    }
-
-    if (pct >= 90 && !isCompleted) onComplete?.();
-  }
-
-  function handleEnded() {
-    if (!isCompleted) onComplete?.();
-  }
-
-  if (!media?.videoSrc || mediaError) {
-    return renderUnavailable();
+  if (playbackState.status === "error" || !playbackState.playback?.signedEmbedUrl) {
+    return (
+      <div className={frameClass}>
+        <div className="flex aspect-video w-full flex-col items-center justify-center gap-4 bg-black px-6 text-center">
+          <div className="flex flex-col items-center gap-2">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/15">
+              <PlayCircle size={28} className="text-white/80" aria-hidden="true" />
+            </span>
+            <p className="text-sm-fluid font-semibold text-white">
+              {playbackErrorMessage(playbackState.error)}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="rounded-lg border border-white/25 px-4 py-2 text-sm-fluid font-medium text-white transition hover:bg-white/10"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (
-    <div>
-      <div className="overflow-hidden rounded-xl bg-ink shadow-sm">
-        <video
-          ref={videoRef}
-          controls
-          preload="metadata"
-          playsInline
-          controlsList="nodownload"
-          onTimeUpdate={handleTimeUpdate}
-          onEnded={handleEnded}
-          onError={() => setMediaError(true)}
-          className="aspect-video w-full bg-ink"
-          poster={poster}
-          aria-label={`Video lesson: ${lesson.title}`}
-        >
-          <source src={media.videoSrc} type="video/mp4" />
-          {media.captionSrc && (
-            <track kind="captions" src={media.captionSrc} srcLang="en" label="English" />
-          )}
-          Your browser does not support embedded video.
-        </video>
-      </div>
-
-      <div className="mt-4 space-y-3">
-        <LessonProgressBar
-          percentage={isCompleted ? 100 : Math.round(displayPct)}
-          label={`Video progress: ${isCompleted ? 100 : Math.round(displayPct)}%`}
-        />
-        <span className="sr-only" aria-live="polite">
-          {`Video progress: ${announcePct}%`}
-        </span>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm-fluid text-ink-muted">
-            {isCompleted
-              ? "You've watched this lesson."
-              : "Your position is saved as you watch."}
-          </span>
-          <LessonCompleteButton
-            isCompleted={isCompleted}
-            onComplete={onComplete}
-            lessonTitle={lesson.title}
-          />
-        </div>
-      </div>
+    <div className={frameClass}>
+      <BunnyPlayer
+        src={playbackState.playback.signedEmbedUrl}
+        title={lesson.title}
+        className="aspect-video w-full bg-black"
+        onError={() => {
+          setPlaybackState((current) => ({
+            status: "error",
+            playback: null,
+            error: current.error || new Error("Video playback failed."),
+          }));
+        }}
+      />
     </div>
   );
 }
@@ -750,28 +697,14 @@ function LessonPlayerArticle({ lesson, content, isCompleted, onComplete }) {
 
 function LessonPlayerBody({
   resolved,
-  media,
-  poster,
   isCompleted,
   onComplete,
   onRevision,
-  onProgress,
-  videoProgress,
   courseId,
 }) {
   switch (resolved.type) {
     case "video":
-      return (
-        <LessonPlayerVideo
-          lesson={resolved}
-          media={media}
-          poster={poster}
-          isCompleted={isCompleted}
-          onComplete={onComplete}
-          onProgress={onProgress}
-          videoProgress={videoProgress}
-        />
-      );
+      return <LessonPlayerVideo lesson={resolved} />;
     case "article":
       return (
         <LessonPlayerArticle lesson={resolved} isCompleted={isCompleted} onComplete={onComplete} />
@@ -812,7 +745,7 @@ function LessonPlayerBody({
         />
       );
     default:
-      console.warn(`Unknown lesson type "${resolved.type}" — falling back to placeholder.`);
+      console.warn(`Unknown lesson type "${resolved.type}". Falling back to placeholder.`);
       return (
         <LessonPlayerPlaceholder
           lesson={resolved}
@@ -958,13 +891,11 @@ export default function StudentLessonPlayerPage() {
 
   const currentStatus =
     sections[resolved.sectionIndex]?.lessons?.[resolved.lessonIndex]?.status ?? LESSON_STATUS.LOCKED;
-  const media = getLessonMediaFor(resolved.lessonId);
   const preceding = findPrecedingLesson(sections, resolved.sectionIndex, resolved.lessonIndex);
   const drawerId = "player-syllabus-drawer";
 
   const lessonState = getLessonProgress(DEFAULT_STUDENT_ID, course.id, resolved.lessonId);
   const isCompleted = lessonState?.status === LESSON_STATUS.COMPLETED;
-  const videoProgress = lessonState?.videoProgress;
 
   const handleRevision = () => setRevision((r) => r + 1);
 
@@ -972,10 +903,6 @@ export default function StudentLessonPlayerPage() {
     const result = completeLesson(DEFAULT_STUDENT_ID, course.id, resolved.lessonId);
     setRevision((r) => r + 1);
     setCompletion(result);
-  };
-
-  const handleProgress = (patch) => {
-    updateLessonProgress(DEFAULT_STUDENT_ID, course.id, resolved.lessonId, { videoProgress: patch });
   };
 
   const flatForNav = [];
@@ -1090,14 +1017,10 @@ export default function StudentLessonPlayerPage() {
                 <LessonPlayerBody
                   key={resolved.lessonId}
                   resolved={resolved}
-                  media={media}
-                  poster={course.image}
                   isCompleted={isCompleted}
                   onComplete={handleComplete}
-                  onProgress={handleProgress}
                   onRevision={handleRevision}
                   courseId={course.id}
-                  videoProgress={videoProgress}
                 />
               </div>
 

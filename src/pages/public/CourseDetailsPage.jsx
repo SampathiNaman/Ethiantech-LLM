@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { m as Motion, useReducedMotion } from "motion/react";
@@ -16,7 +16,6 @@ import {
   ChevronDown,
   CheckCircle2,
   X,
-  Building2,
 } from "lucide-react";
 import { AuthPopupGate } from "src/components/AuthPopups";
 import PublicCourseStructure from "src/components/PublicCourseStructure";
@@ -24,7 +23,6 @@ import WishlistHeartButton from "src/components/student/WishlistHeartButton";
 import Stars from "src/components/ui/Stars";
 import { AVATAR_PLACEHOLDER, avatarFallback } from "src/lib/assets";
 import { getCourseReviews } from "src/services/courses";
-import { getLessonMedia } from "src/data/lessonMedia";
 import { formatTotalDuration, parsePrice } from "src/lib/format";
 import {
   fadeUp,
@@ -34,6 +32,12 @@ import {
   buttonPress,
 } from "src/lib/animationVariants";
 import { toast } from "sonner";
+import BunnyPlayer from "src/components/BunnyPlayer";
+import {
+  getPreviewPlayback,
+  POC_PREVIEW_COURSE_ID,
+  POC_PREVIEW_LESSON_ID,
+} from "src/services/publicPlayback";
 
 function SectionReveal({ className, id, children }) {
   return (
@@ -564,23 +568,19 @@ function MobilePurchaseBar({ course }) {
 }
 
 function VideoPreviewModal({ preview, onClose }) {
-  const { lesson, meta } = preview || {};
-  const { courseId, sectionIndex, lessonIndex } = meta || {};
-  const media =
-    lesson && courseId != null
-      ? getLessonMedia(`${courseId}-s${sectionIndex}-l${lessonIndex}`)
-      : null;
+  const { lesson, playback, status, error } = preview || {};
+  const open = !!preview;
 
   return (
     <Dialog.Root
-      open={!!preview}
-      onOpenChange={(open) => {
-        if (!open) onClose();
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) onClose();
       }}
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(94vw,960px,calc((100dvh-4rem)*16/9))] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-white shadow-2xl">
+        <Dialog.Content className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6">
           <Dialog.Title className="sr-only">
             {lesson?.title ?? "Lesson preview"}
           </Dialog.Title>
@@ -588,38 +588,38 @@ function VideoPreviewModal({ preview, onClose }) {
             Free preview lesson video.
           </Dialog.Description>
 
-          <div className="relative bg-black">
+          <div className="relative w-full max-w-[min(64rem,calc((100dvh-2rem)*16/9))] overflow-hidden rounded-xl bg-black shadow-2xl">
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="absolute right-2 top-2 z-10 rounded-full bg-black/50 p-1.5 text-white/90 transition hover:bg-black/80"
+                className="absolute right-3 top-3 z-10 rounded-full bg-black/60 p-1.5 text-white/90 transition hover:bg-black/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
                 aria-label="Close preview"
               >
                 <X size={20} />
               </button>
             </Dialog.Close>
-            {media ? (
-              <video
-                controls
-                autoPlay
-                className="aspect-video w-full bg-black"
-                src={media.videoSrc}
-              >
-                {media.captionSrc && (
-                  <track
-                    kind="captions"
-                    src={media.captionSrc}
-                    srcLang="en"
-                    label="English captions"
-                  />
-                )}
-                Your browser does not support video.
-              </video>
-            ) : (
-              <div className="flex aspect-video items-center justify-center bg-black text-sm-fluid text-white/70">
-                Preview video unavailable.
-              </div>
-            )}
+            <div className="aspect-video w-full bg-black">
+              {status === "loading" ? (
+                <div className="flex h-full w-full items-center justify-center bg-black text-sm-fluid text-white/70">
+                  Loading preview...
+                </div>
+              ) : status === "error" ? (
+                <div className="flex h-full w-full items-center justify-center bg-black px-6 text-center text-sm-fluid text-white/70">
+                  {error || "Preview unavailable."}
+                </div>
+              ) : (
+                <BunnyPlayer
+                  src={playback?.signedEmbedUrl}
+                  title={lesson?.title ?? "Lesson preview"}
+                  className="h-full w-full bg-black"
+                  fallback={
+                    <div className="flex h-full w-full items-center justify-center bg-black text-sm-fluid text-white/70">
+                      Preview video unavailable.
+                    </div>
+                  }
+                />
+              )}
+            </div>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -633,6 +633,7 @@ export default function CourseDetailsPage() {
   const [preview, setPreview] = useState(null);
   const mobileCardRef = useRef(null);
   const [showPurchaseBar, setShowPurchaseBar] = useState(false);
+  const previewRequestRef = useRef(0);
 
   const shouldReduceMotion = useReducedMotion();
   const staggerItem = useMemo(
@@ -643,6 +644,31 @@ export default function CourseDetailsPage() {
   const course = getCourseById(id);
 
   const relatedCourses = course ? exportGetRelatedCourses(course) : [];
+
+  const handlePreviewClick = useCallback((lesson) => {
+    const requestId = previewRequestRef.current + 1;
+    previewRequestRef.current = requestId;
+    setPreview({ lesson, status: "loading", playback: null, error: null });
+    getPreviewPlayback(POC_PREVIEW_COURSE_ID, POC_PREVIEW_LESSON_ID)
+      .then((playback) => {
+        if (previewRequestRef.current !== requestId) return;
+        setPreview({ lesson, status: "ready", playback, error: null });
+      })
+      .catch((err) => {
+        if (previewRequestRef.current !== requestId) return;
+        setPreview({
+          lesson,
+          status: "error",
+          playback: null,
+          error: err?.message || "Unable to load preview.",
+        });
+      });
+  }, []);
+
+  const closePreview = useCallback(() => {
+    previewRequestRef.current += 1;
+    setPreview(null);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -738,7 +764,7 @@ export default function CourseDetailsPage() {
                 relatedCourses={relatedCourses}
                 staggerItem={staggerItem}
                 totalDuration={totalDuration}
-                onPreviewClick={(lesson, meta) => setPreview({ lesson, meta })}
+                onPreviewClick={handlePreviewClick}
               />
             </div>
             <CourseSidebar
@@ -756,7 +782,7 @@ export default function CourseDetailsPage() {
       {authPopups}
       <VideoPreviewModal
         preview={preview}
-        onClose={() => setPreview(null)}
+        onClose={closePreview}
       />
     </div>
   );

@@ -20,7 +20,7 @@ const LESSON_TYPE_ICONS = {
 };
 
 export default function CourseStructure({
-  sections,
+  sections = [],
   title = "Course Structure",
   totalDuration,
   defaultExpandedIndex = 0,
@@ -29,8 +29,8 @@ export default function CourseStructure({
   const [openSections, setOpenSections] = useState(
     () => new Set([defaultExpandedIndex])
   );
-  const totalLectures = sections.reduce((s, sec) => s + sec.lectures, 0);
-  const allExpanded = sections.every((_, i) => openSections.has(i));
+  const totalLectures = sections.reduce((s, sec) => s + (sec.lectures ?? 0), 0);
+  const allExpanded = sections.length > 0 && sections.every((_, i) => openSections.has(i));
 
   function toggleSection(i) {
     setOpenSections((prev) => {
